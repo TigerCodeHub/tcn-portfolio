@@ -5,6 +5,16 @@
  },
  "records": [
   {
+   "date": "2026-12-02",
+   "collection_cid": "0x8613be0a5ae45877c6d45cb1e4f0363f4d8238a13b8d51d9dd3f73a7e2b51ad0",
+   "sha256": "3936a5e7ba5aa64b483f14587f0d9864b4a394a210de610503b032234d51fb52",
+   "object_cid": "0xdfadebdf02a7f778476740dd1a42dfbee6a361680f8cfe8a675868f25029e08f",
+   "committed_at": "2026-12-02T12:20:43Z",
+   "tx_hash": "0x4ab8d63fbf6fb87a43cdd8386baf7357126a1529bace24f8bbc0693a1f2560a0",
+   "chain_id": 137,
+   "file": null
+  },
+  {
    "date": "2026-12-01",
    "collection_cid": "0x8613be0a5ae45877c6d45cb1e4f0363f4d8238a13b8d51d9dd3f73a7e2b51ad0",
    "sha256": "9a66f42edbd3a2e085ffcf883d02121dc063a78fba13b408dad051f5c534646f",
@@ -92,7 +102,7 @@
    "committed_at": "2026-11-18T12:20:23Z",
    "tx_hash": "0x48e8b69a3ba7375ab0ac356823fd10bd553eb20e5203d8c306aa887799dc9ff3",
    "chain_id": 137,
-   "file": null
+   "file": "/allocations/summit/summit_20261118.csv"
   },
   {
    "date": "2026-11-17",
@@ -187,7 +197,7 @@
  ],
  "smoothed": {
   "collection_cid": "0x5172cbb8014dfed1cec814c5a608f7a606eb9706f148d91804c2d7a24e238c56",
-  "date": "2026-12-01",
-  "object_cid": "0x5a97cf64a93c67cecc97fb07cf78c58dc1d379e2e87ab2ce418fcde1a4496928"
+  "date": "2026-12-02",
+  "object_cid": "0xeaab1b12cff459ad6143cba8f13fbdfa948339458ff5af8564d8020408d9be2b"
  }
 }
