@@ -5,6 +5,16 @@
  },
  "records": [
   {
+   "date": "2026-12-03",
+   "collection_cid": "0xa8f974aaed1fe5a0f34c7a08b4f719fb741f134a676bc3a0983bb844b856b48c",
+   "sha256": "dbb89e5d575d687865f104acb14364df98c5e123322d185b583f2e2d2834963b",
+   "object_cid": "0x195444122fcdbfe70c9e216b6fcd40becb1d100768b166dc6da18f56e13e0ba9",
+   "committed_at": "2026-12-03T12:20:51Z",
+   "tx_hash": "0x45c7c3701ad938010b2199e615a33b545ab9de865129624465ce0aeb46704ce7",
+   "chain_id": 137,
+   "file": null
+  },
+  {
    "date": "2026-12-02",
    "collection_cid": "0xa8f974aaed1fe5a0f34c7a08b4f719fb741f134a676bc3a0983bb844b856b48c",
    "sha256": "c5efacf07d2435edf682729fff17f8e28da15161778b56bc200296bc321deaa3",
@@ -92,7 +102,7 @@
    "committed_at": "2026-11-19T12:21:14Z",
    "tx_hash": "0xe22fa14f7de530baa0e2b266ea88d8a7ded5c118ae28ec65ba11d156d6581d03",
    "chain_id": 137,
-   "file": null
+   "file": "/allocations/ridgeline/ridgeline_20261119.csv"
   },
   {
    "date": "2026-11-18",
@@ -197,7 +207,7 @@
  ],
  "smoothed": {
   "collection_cid": "0x5c2c955cf8702149928cf1cd987813ea5fe3a13daa2d41efaeb9e1a1842bf0d5",
-  "date": "2026-12-02",
-  "object_cid": "0x4e94e690415c983720202b672bf237cc3d65bbd3c8bf3fb3700afefcf6aa84f5"
+  "date": "2026-12-03",
+  "object_cid": "0x318e3a17661ad72d5b3e0a70ecdf69b1cee9a88d0c473f0bd51b3846a75cf3d1"
  }
 }
