@@ -5,6 +5,16 @@
  },
  "records": [
   {
+   "date": "2026-12-10",
+   "collection_cid": "0x8613be0a5ae45877c6d45cb1e4f0363f4d8238a13b8d51d9dd3f73a7e2b51ad0",
+   "sha256": "86a044f29b3321a1ce0028c3f70da1e607757ed4cd46369a668819e0f79189d0",
+   "object_cid": "0xfb815500aac247c8b88173a06556d71394fb1815ea202969c67f6bed89e42606",
+   "committed_at": "2026-12-10T12:20:39Z",
+   "tx_hash": "0xd86ac4b0992309b1d30f65b6c1ea138dadd9b1fe74009ab05504f32cc6f1fe36",
+   "chain_id": 137,
+   "file": null
+  },
+  {
    "date": "2026-12-09",
    "collection_cid": "0x8613be0a5ae45877c6d45cb1e4f0363f4d8238a13b8d51d9dd3f73a7e2b51ad0",
    "sha256": "e7ef383a717eb0b27e5a590432596930f59d884440042f4089a212a1314d5328",
@@ -247,7 +257,7 @@
  ],
  "smoothed": {
   "collection_cid": "0x5172cbb8014dfed1cec814c5a608f7a606eb9706f148d91804c2d7a24e238c56",
-  "date": "2026-12-09",
-  "object_cid": "0x41e5172927cb977e085e18313e94fc8be7bfb315285a15b786bf93ecc797e92a"
+  "date": "2026-12-10",
+  "object_cid": "0x6fb2043a3e5907a140b421f5dec25125ff7a9e6e67a03b3178f90fb53ad89af1"
  }
 }
