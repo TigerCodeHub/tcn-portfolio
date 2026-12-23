@@ -187,7 +187,7 @@ export const MODELS_TRAINED_TEXT = `${(Math.floor(MODELS_TRAINED / 1000) * 1000)
 export const THROUGHPUT_GAIN = Math.round(THROUGHPUT[THROUGHPUT.length - 1][1] / THROUGHPUT[0][1]).toLocaleString("en-US");
 
 export const FIRST_COMMIT = "2025-10-25";
-export const COMMITS = 354;
+export const COMMITS = 357;
 
 export const STAGES: { name: string; date: string; what: string; gain: string }[] = [
   { name: "CPU to GPU", date: "Dec 2025", what: "Two CPU runs per machine to one GPU run: 109 to 1,350 stock-days/s", gain: "~12x" },

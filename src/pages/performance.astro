@@ -4,18 +4,24 @@ import BookPanel from "../components/BookPanel.astro";
 import { num, pct, type Returns } from "../lib/perf";
 import type { Ledger } from "../lib/ledger";
 import { BOOKS } from "../data/site";
-import { BACKTEST, BACKTEST_SPY, BACKTEST_WINDOW, type BacktestRow } from "../data/backtest";
+import { BACKTEST, BACKTEST_6, BACKTEST_SPY, BACKTEST_SPY_6, BACKTEST_WINDOW, type BacktestRow } from "../data/backtest";
 import backtestJson from "../data/backtest-returns.json";
+import backtestJson6 from "../data/backtest-returns-6.json";
 import PerfChart from "../components/PerfChart.astro";
 import { url } from "../lib/url";
 
-const returnsFiles = import.meta.glob<Returns>("../data/returns/*.json", { eager: true, import: "default" });
-const ledgerFiles = import.meta.glob<Ledger>("../data/ledger/*.json", { eager: true, import: "default" });
+const byName = <T,>(files: Record<string, T>) =>
+  Object.fromEntries(Object.entries(files).map(([k, v]) => [k.slice(k.lastIndexOf("/") + 1, -5), v]));
+const returnsFiles = byName(import.meta.glob<Returns>("../data/returns/*.json", { eager: true, import: "default" }));
+const ledgerFiles = byName(import.meta.glob<Ledger>("../data/ledger/*.json", { eager: true, import: "default" }));
 const books = BOOKS.flatMap((b) => {
-  const data = returnsFiles[`../data/returns/${b.id}.json`];
+  const data = returnsFiles[b.id];
   if (!data) return [];
-  const ledger = ledgerFiles[`../data/ledger/${b.id}.json`] ?? { book: b.id, collections: {}, records: [] };
-  return [{ ...b, data, ledger }];
+  const gens = [...b.generations].reverse().map((gen) => ({
+    gen,
+    ledger: ledgerFiles[gen.id] ?? (gen.gen === 5 ? ledgerFiles[b.id] : undefined) ?? { book: b.id, generation: gen.id, collections: {}, records: [] },
+  }));
+  return [{ ...b, data, gens }];
 });
 const tabs = [
   { id: "real", hash: books[0]?.id ?? "real", label: "Live Track Record" },
@@ -35,30 +41,37 @@ const BT_COLS: { key: keyof BacktestRow; fmt: (x: number) => string; better: 1 |
   { key: "alpha", fmt: (x) => pct(x, 1), better: 1, tone: sign },
 ];
 
-const BT = backtestJson as unknown as Record<string, Returns>;
-const backtest = BOOKS.filter((b) => BACKTEST[b.id] && BT[b.id]).map((b) => ({
-  id: b.id,
-  name: BT[b.id].name,
-  row: BACKTEST[b.id],
-  data: BT[b.id],
-}));
 const SECOND_COLOR = "#3b82c4";
-const [first, second] = backtest;
-const combined: Returns | null =
-  first && second
-    ? {
-        ...first.data,
-        benchmarks: { [second.name]: second.name, ...first.data.benchmarks },
-        series: first.data.series.map((row, i) => ({
-          ...row,
-          bench: { [second.name]: second.data.series[i].r, ...row.bench },
-        })),
-      }
-    : null;
-const btRows = [...backtest.map((b) => ({ name: b.name, row: b.row })), { name: "S&P 500 (SPY)", row: BACKTEST_SPY }];
-const bestOf = Object.fromEntries(
-  BT_COLS.map((c) => [c.key, c.better * Math.max(...btRows.map((r) => c.better * r.row[c.key]))]),
-) as Record<keyof BacktestRow, number>;
+const BT_TEXT =
+  "Six-fold cross-validation over 2001–2025: each fold is scored by models trained without it, and the six " +
+  "out-of-sample period results are joined into one record. Each book is simulated the same as the live book, " +
+  "with weekly trades towards a smoothed target.";
+const btGens = [
+  { id: "gen6", label: "Gen 6", rows: BACKTEST_6, spy: BACKTEST_SPY_6, json: backtestJson6 as unknown as Record<string, Returns>, suffix: "" },
+  { id: "gen5", label: "Gen 5", rows: BACKTEST, spy: BACKTEST_SPY, json: backtestJson as unknown as Record<string, Returns>, suffix: "-5" },
+].map((g) => {
+  const backtest = BOOKS.filter((b) => g.rows[b.id] && g.json[b.id]).map((b) => {
+    const name = g.json[b.id].name + g.suffix;
+    return { id: b.id, name, row: g.rows[b.id], data: { ...g.json[b.id], name } };
+  });
+  const [first, second] = backtest;
+  const combined: Returns | null =
+    first && second
+      ? {
+          ...first.data,
+          benchmarks: { [second.name]: second.name, ...first.data.benchmarks },
+          series: first.data.series.map((row, i) => ({
+            ...row,
+            bench: { [second.name]: second.data.series[i].r, ...row.bench },
+          })),
+        }
+      : null;
+  const btRows = [...backtest.map((b) => ({ name: b.name, row: b.row })), { name: "S&P 500 (SPY)", row: g.spy }];
+  const bestOf = Object.fromEntries(
+    BT_COLS.map((c) => [c.key, c.better * Math.max(...btRows.map((r) => c.better * r.row[c.key]))]),
+  ) as Record<keyof BacktestRow, number>;
+  return { ...g, second, combined, btRows, bestOf };
+});
 ---
 
 <Base
@@ -112,7 +125,7 @@ const bestOf = Object.fromEntries(
       {
         books.map((b) => (
           <div class="subpanel" id={`panel-${b.id}`} data-subpanel={b.id} role="tabpanel" aria-labelledby={`tab-${b.id}`}>
-            <BookPanel data={b.data} ledger={b.ledger} />
+            <BookPanel data={b.data} gens={b.gens} />
           </div>
         ))
       }
@@ -123,58 +136,65 @@ const bestOf = Object.fromEntries(
         <div class="section-head">
           <h2>Backtest</h2>
         </div>
-        <p class="lede full">
-          Six-fold cross-validation over 2001–2025: each fold is scored by models trained without it, and the six
-          out-of-sample period results are joined into one record. Each book is simulated the same as the live book,
-          with weekly trades towards a smoothed target.
-        </p>
-        <div class="table-scroll">
-          <table class="data bt-table">
-            <thead>
-              <tr>
-                <th class="nowrap">{BACKTEST_WINDOW}</th>
-                <th class="r">Total return</th>
-                <th class="r">Return (ann.)</th>
-                <th class="r">Volatility</th>
-                <th class="r">Sharpe</th>
-                <th class="r">Max drawdown</th>
-                <th class="r">Beta</th>
-                <th class="r">Alpha-to-SPY</th>
-              </tr>
-            </thead>
-            <tbody>
-              {
-                btRows.map(({ name, row }) => (
-                  <tr>
-                    <td class="nowrap">{name}</td>
-                    {BT_COLS.map((c) => (
-                      <td class:list={["r num", c.tone?.(row[c.key]), { best: row[c.key] === bestOf[c.key] }]}>
-                        {c.fmt(row[c.key])}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </div>
+        <nav class="btabs" role="tablist" aria-label="Model generations">
+          {
+            btGens.map((g, i) => (
+              <button type="button" role="tab" aria-selected={i === 0 ? "true" : "false"} data-btab={g.id}>
+                {g.label}
+              </button>
+            ))
+          }
+        </nav>
         {
-          combined && (
-            <div class="bt">
-              <PerfChart
-                data={combined}
-                title="Growth of $10,000 - Log Scale"
-                growth={10_000}
-                chartOnly
-                fixedBook={false}
-                defaults={[second!.name, "SPY"]}
-                colors={{ [second!.name]: SECOND_COLOR }}
-                step="week"
-                height={380}
-                foot="RSP starts in May 2003, when the fund launched."
-              />
+          btGens.map((g, i) => (
+            <div class="bpanel" data-bpanel={g.id} role="tabpanel" hidden={i !== 0}>
+              <p class="lede full">{BT_TEXT}</p>
+              <div class="table-scroll">
+                <table class="data bt-table">
+                  <thead>
+                    <tr>
+                      <th class="nowrap">{BACKTEST_WINDOW}</th>
+                      <th class="r">Total return</th>
+                      <th class="r">Return (ann.)</th>
+                      <th class="r">Volatility</th>
+                      <th class="r">Sharpe</th>
+                      <th class="r">Max drawdown</th>
+                      <th class="r">Beta</th>
+                      <th class="r">Alpha-to-SPY</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.btRows.map(({ name, row }) => (
+                      <tr>
+                        <td class="nowrap">{name}</td>
+                        {BT_COLS.map((c) => (
+                          <td class:list={["r num", c.tone?.(row[c.key]), { best: row[c.key] === g.bestOf[c.key] }]}>
+                            {c.fmt(row[c.key])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {g.combined && (
+                <div class="bt">
+                  <PerfChart
+                    data={g.combined}
+                    title="Growth of $10,000 - Log Scale"
+                    growth={10_000}
+                    chartOnly
+                    fixedBook={false}
+                    defaults={[g.second!.name, "SPY"]}
+                    colors={{ [g.second!.name]: SECOND_COLOR }}
+                    step="week"
+                    height={380}
+                    foot="RSP starts in May 2003, when the fund launched."
+                  />
+                </div>
+              )}
             </div>
-          )
+          ))
         }
       </section>
       <section class="section">
@@ -223,6 +243,15 @@ const bestOf = Object.fromEntries(
     });
   }
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  const btabs = [...document.querySelectorAll<HTMLButtonElement>("[data-btab]")];
+  const bpanels = [...document.querySelectorAll<HTMLElement>("[data-bpanel]")];
+  for (const t of btabs) {
+    t.addEventListener("click", () => {
+      for (const x of btabs) x.setAttribute("aria-selected", String(x === t));
+      for (const p of bpanels) p.hidden = p.dataset.bpanel !== t.dataset.btab;
+      window.dispatchEvent(new Event("resize"));
+    });
+  }
   show(location.hash.slice(1));
 </script>
 
@@ -291,6 +320,28 @@ const bestOf = Object.fromEntries(
   }
   .below {
     margin-top: 20px;
+  }
+  .btabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .btabs button {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 8px 14px 7px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .btabs button[aria-selected="true"] {
+    color: var(--ink);
+    font-weight: 600;
+    border-bottom-color: var(--navy);
   }
   .bt {
     margin-top: 20px;

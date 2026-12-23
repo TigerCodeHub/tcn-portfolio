@@ -4,13 +4,14 @@ import PerfChart from "./PerfChart.astro";
 import StampLedger from "./StampLedger.astro";
 import { BOOK, MIN_RISK_DAYS, fmtDay, metrics, monthly, num, pct, seriesOf, type Returns } from "../lib/perf";
 import type { Ledger } from "../lib/ledger";
-import { SITE, VBASE } from "../data/site";
+import { SITE, VBASE, type Generation } from "../data/site";
 
 interface Props {
   data: Returns;
-  ledger: Ledger;
+  gens: { gen: Generation; ledger: Ledger }[];
 }
-const { data, ledger } = Astro.props;
+const { data, gens } = Astro.props;
+const eras = [...gens].reverse().map(({ gen }) => ({ name: gen.name, from: gen.from }));
 
 const spyR = seriesOf(data, "SPY");
 const bm = metrics(seriesOf(data, BOOK), spyR);
@@ -38,10 +39,14 @@ const months = [...bookM.keys()].reverse().map((m) => {
 });
 const sign = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 ? "neg" : "");
 const tearsheet = VBASE.tearsheets[data.book];
-const untraded = ledger.records.some((r) => r.date < data.inception);
-const fnReturns = untraded ? 3 : 2;
-const nameOf = (cid: string) => VBASE.collectionNames[cid] ?? ledger.collections[cid] ?? cid;
-const smoothedCid = ledger.smoothed?.collection_cid ?? VBASE.smoothedCollections[data.book];
+const nameOf = (ledger: Ledger, cid: string) => VBASE.collectionNames[cid] ?? ledger.collections[cid] ?? cid;
+const cidOf = (name: string) => Object.keys(VBASE.collectionNames).find((c) => VBASE.collectionNames[c] === name) ?? null;
+const panels = gens.map(({ gen, ledger }) => {
+  const untraded = ledger.records.some((r) => r.date < data.inception);
+  const cids = Object.keys(ledger.collections).length ? Object.keys(ledger.collections) : [cidOf(gen.name)].filter((c): c is string => !!c);
+  const smoothedCid = gen.gen === 5 ? (ledger.smoothed?.collection_cid ?? VBASE.smoothedCollections[data.book]) : null;
+  return { gen, ledger, untraded, fnReturns: untraded ? 3 : 2, cids, smoothedCid };
+});
 const collectionLink = (cid: string) =>
   VBASE.collectionNames[cid]
     ? `https://app.vbase.com/verify/user-data/?user=${encodeURIComponent(VBASE.user)}&collection_name=${encodeURIComponent(VBASE.collectionNames[cid])}`
@@ -59,7 +64,7 @@ const collectionLink = (cid: string) =>
   }
   <Figures items={figures} />
   <div class="below">
-    <PerfChart data={data}>
+    <PerfChart data={data} eras={eras}>
       <div class="panel monthly">
         <h3>Monthly returns</h3>
         <div class="table-scroll">
@@ -91,108 +96,184 @@ const collectionLink = (cid: string) =>
   </div>
 </section>
 
-<section class="section">
+<section class="section" data-gens>
   <div class="section-head">
     <h2>Allocation ledger</h2>
   </div>
-
-  <div class="how">
-    <ol>
-      <li>
-        <b>Theoretical Daily Target.</b> The model ensemble's target allocation to be held
-        from 4:00 PM on day T through 4:00 PM on day T+1 (ticker, weight) is hashed and committed to the book's{" "}
-        <a href="https://docs.vbase.com/overview/how-vbase-works" target="_blank" rel="noopener">validityBase (vBase)</a>{" "}
-        collection before the open on day T, timestamped on the Polygon blockchain. These targets are the rows below.
-      </li>
-      <li>
-        <b>Traded book.</b> In reality, to reduce turnover, every 5 days the currently held book is smoothed{" "}
-        {VBASE.smoothing * 100}% of the way toward the new target. Trades occur around 3:55 PM. The smoothed book
-        is committed to its own collection.<sup>{fnReturns}</sup>
-      </li>
-      <li>
-        <b>Published.</b> Each target's Content ID (SHA3-256 hash of the file) appears here the same day; this is
-        what is on its vBase stamp and its Polygon transaction. The file itself is unsealed after{" "}
-        {SITE.embargoDays} days.
-      </li>
-    </ol>
-    <dl class="ids">
-      {
-        Object.keys(ledger.collections).map((cid) => (
-          <div>
-            <dt>Theoretical daily targets (listed below)</dt>
-            <dd>
-              {collectionLink(cid) ? (
-                <a href={collectionLink(cid)!} target="_blank" rel="noopener">{nameOf(cid)}</a>
-              ) : (
-                nameOf(cid)
-              )}
-              <br />
-              <code class="cid">{cid}</code>
-            </dd>
-          </div>
-        ))
-      }
-      {
-        smoothedCid && (
-          <div>
-            <dt>Traded book ({VBASE.smoothing} smoothed)</dt>
-            <dd>
-              {collectionLink(smoothedCid) ? (
-                <a href={collectionLink(smoothedCid)!} target="_blank" rel="noopener">{nameOf(smoothedCid)}</a>
-              ) : (
-                nameOf(smoothedCid)
-              )}
-              <br />
-              <code class="cid">{smoothedCid}</code>
-            </dd>
-          </div>
-        )
-      }
-      {
-        tearsheet && (
-          <div>
-            <dt>Independent performance</dt>
-            <dd>
-              <a href={tearsheet}>vBase tearsheet for {data.name}</a>
-            </dd>
-          </div>
-        )
-      }
-    </dl>
-  </div>
-
+  <nav class="gtabs" role="tablist" aria-label="Model generations">
+    {
+      panels.map(({ gen }, i) => (
+        <button type="button" role="tab" aria-selected={i === 0 ? "true" : "false"} data-gtab={gen.id}>
+          {gen.name}
+        </button>
+      ))
+    }
+  </nav>
   {
-    ledger.sample && (
-      <div class="notice">
-        <b>Sample data.</b> The rows below are placeholders with synthetic hashes and tickers that exercise the
-        ledger and the verify button. They are not real allocations or vBase commitments.
+    panels.map(({ gen, ledger, untraded, fnReturns, cids, smoothedCid }, i) => (
+      <div class="gpanel" data-gpanel={gen.id} role="tabpanel" hidden={i !== 0}>
+        <p class="gen-models">
+          <b>{gen.name}</b>: an ensemble of {gen.models.toLocaleString("en-US")} models, traded{" "}
+          {panels[i - 1] ? `from ${fmtDay(gen.from ?? data.inception)} to ${fmtDay(panels[i - 1].gen.from!)}` : `since ${fmtDay(gen.from ?? data.inception)}`}.
+        </p>
+        <div class="how">
+          {gen.gen >= 6 ? (
+            <ol>
+              <li>
+                <b>Target.</b> On each trade day (every 5 market sessions), the book's target allocation (ticker,
+                weight) is hashed and committed to the book's{" "}
+                <a href="https://docs.vbase.com/overview/how-vbase-works" target="_blank" rel="noopener">validityBase (vBase)</a>{" "}
+                collection before the open, timestamped on the Polygon blockchain. These targets are the rows below.
+              </li>
+              <li>
+                <b>Traded.</b> The account is traded to that target around 3:55 PM the same day and held until the
+                next trade day.<sup>{fnReturns}</sup>
+              </li>
+              <li>
+                <b>Published.</b> Each target's Content ID (SHA3-256 hash of the file) appears here the same day; this is
+                what is on its vBase stamp and its Polygon transaction. The file itself is unsealed after{" "}
+                {SITE.embargoDays} days.
+              </li>
+            </ol>
+          ) : (
+            <ol>
+              <li>
+                <b>Theoretical Daily Target.</b> The model ensemble's target allocation to be held
+                from 4:00 PM on day T through 4:00 PM on day T+1 (ticker, weight) is hashed and committed to the book's{" "}
+                <a href="https://docs.vbase.com/overview/how-vbase-works" target="_blank" rel="noopener">validityBase (vBase)</a>{" "}
+                collection before the open on day T, timestamped on the Polygon blockchain. These targets are the rows below.
+              </li>
+              <li>
+                <b>Traded book.</b> In reality, to reduce turnover, every 5 days the currently held book is smoothed{" "}
+                {VBASE.smoothing * 100}% of the way toward the new target. Trades occur around 3:55 PM. The smoothed book
+                is committed to its own collection.<sup>{fnReturns}</sup>
+              </li>
+              <li>
+                <b>Published.</b> Each target's Content ID (SHA3-256 hash of the file) appears here the same day; this is
+                what is on its vBase stamp and its Polygon transaction. The file itself is unsealed after{" "}
+                {SITE.embargoDays} days.
+              </li>
+            </ol>
+          )}
+          <dl class="ids">
+            {cids.map((cid) => (
+              <div>
+                <dt>vBase collection · {gen.gen >= 6 ? "trade-day targets" : "theoretical daily targets"} (listed below)</dt>
+                <dd>
+                  {collectionLink(cid) ? (
+                    <a href={collectionLink(cid)!} target="_blank" rel="noopener">{nameOf(ledger, cid)}</a>
+                  ) : (
+                    nameOf(ledger, cid)
+                  )}
+                  <br />
+                  <code class="cid">{cid}</code>
+                </dd>
+              </div>
+            ))}
+            {smoothedCid && (
+              <div>
+                <dt>vBase collection · traded book ({VBASE.smoothing} smoothed)</dt>
+                <dd>
+                  {collectionLink(smoothedCid) ? (
+                    <a href={collectionLink(smoothedCid)!} target="_blank" rel="noopener">{nameOf(ledger, smoothedCid)}</a>
+                  ) : (
+                    nameOf(ledger, smoothedCid)
+                  )}
+                  <br />
+                  <code class="cid">{smoothedCid}</code>
+                </dd>
+              </div>
+            )}
+            {tearsheet && (
+              <div>
+                <dt>Independent performance</dt>
+                <dd>
+                  <a href={tearsheet}>vBase tearsheet for {data.name}</a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+        {ledger.sample && (
+          <div class="notice">
+            <b>Sample data.</b> The rows below are placeholders with synthetic hashes and tickers that exercise the
+            ledger and the verify button. They are not real allocations or vBase commitments.
+          </div>
+        )}
+        {ledger.records.length ? (
+          <Fragment>
+            <p class="attest">
+              The vBase cryptographic timestamps here attest that the allocation targets existed <b>before</b> the time
+              they were traded.
+            </p>
+            <StampLedger ledger={ledger} tradedFrom={data.inception} />
+          </Fragment>
+        ) : (
+          <p class="attest muted">No {gen.name} stamps yet: the first is committed before the open on {gen.from ? fmtDay(gen.from) : "its first trade day"}.</p>
+        )}
+        <p class="fineprint">
+          <sup>1</sup> On Polygonscan, open the Logs tab: the Content ID is the last topic of the first event, after the stamper
+          address and the Collection ID. A published file can be manually verified by uploading it to{" "}
+          <a href="https://app.vbase.com/verify/?method=file" target="_blank" rel="noopener">vBase Verify</a>.
+        </p>
+        {untraded && (
+          <p class="fineprint tight">
+            <sup>2</sup> Live trading only began on {fmtDay(data.inception)}, due to technical reasons.
+          </p>
+        )}
+        <p class="fineprint tight">
+          <sup>{fnReturns}</sup> Real account returns may differ slightly from the theoretical returns due to
+          integer-share rounding, slippage, broker fees, etc.
+        </p>
       </div>
-    )
+    ))
   }
-  <p class="attest">
-    The vBase cryptographic timestamps here attest that the allocation targets existed <b>before</b> the time they
-    were traded.
-  </p>
-  <StampLedger ledger={ledger} tradedFrom={data.inception} />
-  <p class="fineprint">
-    <sup>1</sup> On Polygonscan, open the Logs tab: the Content ID is the last topic of the first event, after the stamper
-    address and the Collection ID. A published file can be manually verified by uploading it to{" "}
-    <a href="https://app.vbase.com/verify/?method=file" target="_blank" rel="noopener">vBase Verify</a>.
-  </p>
-  {
-    untraded && (
-      <p class="fineprint tight">
-        <sup>2</sup> Live trading only began on {fmtDay(data.inception)}, due to technical reasons.
-      </p>
-    )
-  }
-  <p class="fineprint tight">
-    <sup>{fnReturns}</sup> Real account returns may differ slightly from the theoretical returns due to
-    integer-share rounding, slippage, broker fees, etc.
-  </p>
 </section>
 
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-gens]")) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-gtab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-gpanel]")];
+    for (const t of tabs) {
+      t.addEventListener("click", () => {
+        for (const x of tabs) x.setAttribute("aria-selected", String(x === t));
+        for (const p of panels) p.hidden = p.dataset.gpanel !== t.dataset.gtab;
+      });
+    }
+  }
+</script>
+
 <style>
+  .gtabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .gtabs button {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 8px 14px 7px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .gtabs button[aria-selected="true"] {
+    color: var(--ink);
+    font-weight: 600;
+    border-bottom-color: var(--navy);
+  }
+  .gen-models {
+    margin: 0 0 12px;
+    font-size: 0.92rem;
+    color: var(--ink-2);
+  }
+  .gen-models b {
+    color: var(--ink);
+  }
   .below {
     margin-top: 20px;
   }
@@ -218,6 +299,7 @@ const collectionLink = (cid: string) =>
   .how {
     display: grid;
     grid-template-columns: 1.4fr 1fr;
+    align-items: start;
     gap: 24px;
     margin-bottom: 20px;
   }

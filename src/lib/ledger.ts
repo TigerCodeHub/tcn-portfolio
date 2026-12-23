@@ -16,6 +16,8 @@ export interface LedgerRecord {
 export interface Ledger {
   sample?: boolean;
   book: string;
+  generation?: string;
+  name?: string;
   collections: Record<string, string>;
   records: LedgerRecord[];
   // The book's smoothed (traded) Collection and its latest stamp.

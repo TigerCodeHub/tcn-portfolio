@@ -24,3 +24,10 @@ export const BACKTEST_SPY: BacktestRow = {
   beta: 1,
   alpha: 0,
 };
+
+export const BACKTEST_6: Record<string, BacktestRow> = {
+  summit: { total: 9960.084, cagr: 0.4492, vol: 0.359, sharpe: 1.2116, mdd: -0.4207, beta: 1.1591, alpha: 0.3163 },
+  ridgeline: { total: 1612.864, cagr: 0.3467, vol: 0.2804, sharpe: 1.2016, mdd: -0.4318, beta: 1.0739, alpha: 0.2269 },
+};
+
+export const BACKTEST_SPY_6: BacktestRow = { total: 7.0263, cagr: 0.0876, vol: 0.1922, sharpe: 0.533, mdd: -0.5519, beta: 1, alpha: 0 };

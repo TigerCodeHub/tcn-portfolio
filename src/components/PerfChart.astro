@@ -12,6 +12,7 @@ interface Props {
   step?: string;
   fixedBook?: boolean;
   colors?: Record<string, string>;
+  eras?: { name: string; from: string | null }[];
 }
 const {
   data,
@@ -24,6 +25,7 @@ const {
   step = "day",
   fixedBook = true,
   colors: extraColors = {},
+  eras = [],
 } = Astro.props;
 
 const PALETTE: Record<string, string> = {
@@ -43,7 +45,7 @@ const label = (k: string) => (k === BOOK ? data.name : data.benchmarks[k]);
 const spy = data.benchmarks.SPY ? seriesOf(data, "SPY") : undefined;
 const rows = keys.map((k) => ({ k, m: metrics(seriesOf(data, k), spy) }));
 const bold = Object.keys(extraColors);
-const payload = JSON.stringify({ data, growth, step, bold, colors: Object.fromEntries(keys.map((k) => [k, color(k)])) });
+const payload = JSON.stringify({ data, growth, step, bold, eras, colors: Object.fromEntries(keys.map((k) => [k, color(k)])) });
 const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 ? "neg" : "");
 ---
 
@@ -173,12 +175,13 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
   }
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-perf]")) {
-    const { data, colors, growth, step, bold } = JSON.parse(root.querySelector("script[type='application/json']")!.textContent!) as {
+    const { data, colors, growth, step, bold, eras } = JSON.parse(root.querySelector("script[type='application/json']")!.textContent!) as {
       data: Returns;
       colors: Record<string, string>;
       growth: number;
       bold: string[];
       step: string;
+      eras: { name: string; from: string | null }[];
     };
     const boxes = [...root.querySelectorAll<HTMLInputElement>(".toggles input")];
     for (const b of boxes) {
@@ -211,6 +214,14 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
       [BOOK, ...Object.keys(data.benchmarks)].map((k) => [k, drawdown(seriesOf(data, k))]),
     );
     const label = (k: string) => (k === BOOK ? data.name : k);
+    const spans: [number, number, string][] = [];
+    eras.forEach((e, j) => {
+      const s = e.from === null ? 0 : dates.findIndex((d) => d >= e.from!);
+      if (s < 0) return;
+      if (spans.length) spans[spans.length - 1][1] = s;
+      spans.push([s, n, e.name]);
+    });
+    const eraAt = (i: number) => spans.find(([a, b]) => i >= a && i <= b)?.[2];
 
     function draw(svg: SVGSVGElement, vals: Record<string, number[]>, zeroTop: boolean, hover: boolean) {
       svg.replaceChildren();
@@ -223,11 +234,13 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
       const all = keys.flatMap((k) => vals[k]).filter(Number.isFinite);
       if (!all.length) return;
       const x = (i: number) => M.l + (i / n) * (W - M.l - M.r);
+      const strip = spans.length ? 24 : 0;
+      const B = M.b + strip;
       let y: (v: number) => number;
       if (growth && !zeroTop) {
         const lo = Math.log10(Math.min(...all));
         const hi = Math.log10(Math.max(...all));
-        y = (v: number) => M.t + ((hi - Math.log10(v)) / (hi - lo)) * (H - M.t - M.b);
+        y = (v: number) => M.t + ((hi - Math.log10(v)) / (hi - lo)) * (H - M.t - B);
         for (let e = Math.floor(lo); e <= Math.ceil(hi); e++) {
           for (const m of [1, 2, 5]) {
             const v = m * 10 ** e;
@@ -244,7 +257,7 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
         const step = niceStep(hi - lo, H > 220 ? 6 : 4);
         lo = Math.floor(lo / step) * step;
         hi = Math.ceil(hi / step) * step;
-        y = (v: number) => M.t + ((hi - v) / (hi - lo)) * (H - M.t - M.b);
+        y = (v: number) => M.t + ((hi - v) / (hi - lo)) * (H - M.t - B);
         for (let v = lo; v <= hi + step / 2; v += step) {
           el("line", { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v), class: Math.abs(v) < step / 2 ? "zero" : "grid" }, svg);
           const t = el("text", { x: M.l - 6, y: y(v) + 4, class: "ax", "text-anchor": "end" }, svg);
@@ -255,9 +268,19 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
       const multiYear = dates[0].slice(0, 4) !== dates[n].slice(0, 4);
       const at = new Set(Array.from({ length: ticks }, (_, j) => Math.round((j / (ticks - 1)) * n)));
       for (const i of at) {
-        const t = el("text", { x: x(i), y: H - 6, class: "ax", "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }, svg);
+        const t = el("text", { x: x(i), y: H - 6 - strip, class: "ax", "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }, svg);
         t.textContent = fmtDay(dates[i], multiYear);
       }
+      spans.forEach(([a, b, name], j) => {
+        const x0 = x(a);
+        const w = Math.max(1, x(b) - x0);
+        el("rect", { x: x0, y: H - strip + 6, width: w, height: strip - 6, class: `era era-${j % 2}` }, svg);
+        if (w > 56) {
+          const t = el("text", { x: x0 + w / 2, y: H - (strip - 6) / 2 + 4, class: "era-t", "text-anchor": "middle" }, svg);
+          t.textContent = name;
+        }
+        if (a > 0) el("line", { x1: x0, x2: x0, y1: M.t, y2: H, class: "era-cut" }, svg);
+      });
       for (const k of [...keys.filter((k) => k !== BOOK), ...keys.filter((k) => k === BOOK)]) {
         let pen = "M";
         let d = "";
@@ -278,7 +301,7 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
       }
       if (!hover) return;
 
-      const cross = el("line", { y1: M.t, y2: H - M.b, class: "cross", visibility: "hidden" }, svg);
+      const cross = el("line", { y1: M.t, y2: H - B, class: "cross", visibility: "hidden" }, svg);
       const dots = keys.map((k) => el("circle", { r: 3, style: `fill:${colors[k]}`, visibility: "hidden" }, svg));
       const hit = el("rect", { x: M.l, y: 0, width: W - M.l - M.r, height: H, fill: "transparent" }, svg);
       hit.addEventListener("pointermove", (ev) => {
@@ -297,7 +320,8 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
         tip.replaceChildren();
         const h = document.createElement("div");
         h.className = "td";
-        h.textContent = i ? fmtDay(dates[i]) + (row?.from ? ` (since ${fmtDay(row.from, false)})` : "") : `${fmtDay(dates[0])} (start)`;
+        h.textContent = (i ? fmtDay(dates[i]) + (row?.from ? ` (since ${fmtDay(row.from, false)})` : "") : `${fmtDay(dates[0])} (start)`)
+          + (eraAt(i) ? `  ·  ${eraAt(i)}` : "");
         tip.append(h);
         for (const k of keys) {
           const line = document.createElement("div");
@@ -431,6 +455,26 @@ const cls = (x: number | null) => (x === null ? "muted" : x > 0 ? "pos" : x < 0 
   .plot :global(.gap) {
     fill: var(--bg);
     stroke-width: 1.5;
+  }
+  .plot :global(.era) {
+    stroke: none;
+  }
+  .plot :global(.era-0) {
+    fill: var(--rule-2);
+  }
+  .plot :global(.era-1) {
+    fill: color-mix(in srgb, var(--navy-2) 22%, var(--bg));
+  }
+  .plot :global(.era-t) {
+    fill: var(--ink-2);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--f-sans);
+    letter-spacing: 0.02em;
+  }
+  .plot :global(.era-cut) {
+    stroke: var(--ink-3);
+    stroke-dasharray: 2 3;
   }
   .plot :global(.cross) {
     stroke: var(--ink-3);
