@@ -388,11 +388,11 @@
    "r": -0.008213,
    "index": 118.5197,
    "bench": {
-    "SPY": null,
-    "QQQ": null,
-    "IWM": null,
-    "RSP": null,
-    "DIA": null
+    "SPY": -0.00391,
+    "QQQ": -0.013016,
+    "IWM": -0.007437,
+    "RSP": -0.001443,
+    "DIA": -0.000261
    }
   },
   {
@@ -400,11 +400,11 @@
    "r": 0.013327,
    "index": 120.0993,
    "bench": {
-    "SPY": null,
-    "QQQ": null,
-    "IWM": null,
-    "RSP": null,
-    "DIA": null
+    "SPY": 0.007987,
+    "QQQ": 0.012097,
+    "IWM": 0.004405,
+    "RSP": 0.007367,
+    "DIA": 0.005872
    }
   }
  ]
