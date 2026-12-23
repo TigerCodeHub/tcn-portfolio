@@ -2,7 +2,7 @@
  "book": "ridgeline",
  "name": "Ridgeline",
  "inception": "2026-11-10",
- "as_of": "2026-12-22",
+ "as_of": "2026-12-23",
  "benchmarks": {
   "SPY": "S&P 500 (SPY)",
   "QQQ": "Nasdaq-100 (QQQ)",
@@ -352,11 +352,23 @@
    "r": -0.000423,
    "index": 103.2841,
    "bench": {
-    "SPY": -0.003984,
-    "QQQ": -0.01298,
-    "IWM": -0.007362,
-    "RSP": -0.001257,
-    "DIA": -0.000483
+    "SPY": null,
+    "QQQ": null,
+    "IWM": null,
+    "RSP": null,
+    "DIA": null
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "r": 0.010281,
+   "index": 104.3459,
+   "bench": {
+    "SPY": null,
+    "QQQ": null,
+    "IWM": null,
+    "RSP": null,
+    "DIA": null
    }
   }
  ]
