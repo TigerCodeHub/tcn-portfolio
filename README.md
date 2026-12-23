@@ -7,13 +7,18 @@ convolutional network managing a U.S. equity portfolio.
 ## Published data
 
 All published data is kept on the [`data`](https://github.com/TigerCodeHub/tcn-portfolio/tree/data)
-branch, organized by book (`summit` and `ridgeline`):
+branch, organized by book (`summit` and `ridgeline`) and, for the allocations, by model generation
+(`summit-5`, `summit-6`, `ridgeline-5`, `ridgeline-6`):
 
 | Path | Contents |
 |---|---|
-| `ledger/<book>.json` | A daily record of each target allocation file's hash and blockchain timestamp |
-| `allocations/<book>/` | The target allocation files, released 14 days after their effective date |
+| `ledger/<book>-<gen>.json` | A record of each target allocation file's hash and blockchain timestamp |
+| `allocations/<book>-<gen>/` | The target allocation files, released 14 days after their effective date |
 | `returns/<book>.json` | Daily account returns alongside benchmark returns |
+
+Generation 5 committed a target every trading day plus a separately committed smoothed book that was
+traded. Generation 6 commits one target on each trade day (every 5 trading days), and that target is
+the book traded.
 
 A ledger record has the following form:
 
@@ -26,7 +31,7 @@ A ledger record has the following form:
   "committed_at": "2026-11-13T12:21:12Z",
   "tx_hash": "0xa92c…10a5",
   "chain_id": 137,
-  "file": "/allocations/summit/<file>"
+  "file": "/allocations/summit-6/<file>"
 }
 ```
 
@@ -61,10 +66,12 @@ submitted through a vBase relayer, so the transaction's sender differs from the 
 **vBase.** Files can also be verified by upload at [app.vbase.com/verify](https://app.vbase.com/verify/).
 The stamp collections for vBase user `Lion_Leopard` are listed below.
 
-| Book | Daily target | Traded book |
-|---|---|---|
-| Summit | [Summit-5](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Summit-5) | [Summit-5-Smoothed](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Summit-5-Smoothed) |
-| Ridgeline | [Ridgeline-5](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Ridgeline-5) | [Ridgeline-5-Smoothed](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Ridgeline-5-Smoothed) |
+| Book | Generation | Target | Traded book |
+|---|---|---|---|
+| Summit | 6 (from Dec 28, 2026) | [Summit-6](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Summit-6) | Same as the target |
+| Summit | 5 | [Summit-5](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Summit-5) | [Summit-5-Smoothed](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Summit-5-Smoothed) |
+| Ridgeline | 6 (from Dec 28, 2026) | [Ridgeline-6](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Ridgeline-6) | Same as the target |
+| Ridgeline | 5 | [Ridgeline-5](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Ridgeline-5) | [Ridgeline-5-Smoothed](https://app.vbase.com/verify/user-data/?user=Lion_Leopard&collection_name=Ridgeline-5-Smoothed) |
 
 A timestamp establishes only that a file existed at the recorded time; it makes no claim about
 performance. Further detail is available in the site's

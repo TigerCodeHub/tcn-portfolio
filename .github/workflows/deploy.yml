@@ -1,20 +1,16 @@
 # Build the site from main plus the latest data, and deploy it to GitHub Pages.
 #
 # The trading host pushes data only to the orphan `data` branch (site_publish.py):
-# returns/<book>.json, ledger/<book>.json, allocations/<book>/<file>. This job replaces main's sample
+# returns/<book>.json, ledger/<book>-<gen>.json, allocations/<book>-<gen>/<file>. This job replaces main's sample
 # data with that branch, so bot commits never land on main. `npm run build` re-runs check-embargo,
 # which refuses any allocation file younger than 14 days or not matching its ledger hash.
 #
-# The data branch is pushed with a deploy key, which cannot start workflows, so deploys run on a
-# schedule after each of the host's two daily pushes, plus on every push to main.
+# Runs on every push to main, and by workflow_dispatch: the trading host starts it after each data push.
 name: Deploy
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "40 12 * * 1-5" # after the ~07:10 ET morning push (sealed hashes, released files)
-    - cron: "50 21 * * 1-5" # after the 16:25 ET push (the day's returns)
   workflow_dispatch:
     inputs:
       allow_sample:

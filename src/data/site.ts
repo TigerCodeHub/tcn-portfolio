@@ -2,6 +2,7 @@ export const SITE = {
   name: "TCN U.S. Equity Portfolio",
   author: "Tiger J. Deng",
   embargoDays: 14,
+  dataRepo: "https://github.com/TigerCodeHub/tcn-portfolio/tree/data",
 };
 
 export const VBASE = {
@@ -33,7 +34,7 @@ export interface Generation {
 export const BOOKS = [
   {
     id: "summit",
-    blurb: "an ensemble of 540 models focused on raw return, traded via Charles Schwab.",
+    blurb: "an ensemble of 1,296 models focused on raw return, traded via Charles Schwab.",
     generations: [
       { id: "summit-5", name: "Summit-5", gen: 5, from: null, models: 540 },
       { id: "summit-6", name: "Summit-6", gen: 6, from: "2026-12-28", models: 1296 },
@@ -42,7 +43,7 @@ export const BOOKS = [
   {
     id: "ridgeline",
     blurb:
-      "an ensemble of 648 models focused on risk-adjusted return, traded via Interactive Brokers.",
+      "an ensemble of 1,296 models focused on risk-adjusted return, traded via Interactive Brokers.",
     generations: [
       { id: "ridgeline-5", name: "Ridgeline-5", gen: 5, from: null, models: 648 },
       { id: "ridgeline-6", name: "Ridgeline-6", gen: 6, from: "2026-12-28", models: 1296 },

@@ -45,7 +45,9 @@ const panels = gens.map(({ gen, ledger }) => {
   const untraded = ledger.records.some((r) => r.date < data.inception);
   const cids = Object.keys(ledger.collections).length ? Object.keys(ledger.collections) : [cidOf(gen.name)].filter((c): c is string => !!c);
   const smoothedCid = gen.gen === 5 ? (ledger.smoothed?.collection_cid ?? VBASE.smoothedCollections[data.book]) : null;
-  return { gen, ledger, untraded, fnReturns: untraded ? 3 : 2, cids, smoothedCid };
+  const published = ledger.records.find((r) => r.file)?.file;
+  const filesUrl = published ? SITE.dataRepo + published.slice(0, published.lastIndexOf("/")) : SITE.dataRepo;
+  return { gen, ledger, untraded, fnReturns: untraded ? 3 : 2, cids, smoothedCid, filesUrl };
 });
 const collectionLink = (cid: string) =>
   VBASE.collectionNames[cid]
@@ -110,7 +112,7 @@ const collectionLink = (cid: string) =>
     }
   </nav>
   {
-    panels.map(({ gen, ledger, untraded, fnReturns, cids, smoothedCid }, i) => (
+    panels.map(({ gen, ledger, untraded, fnReturns, cids, smoothedCid, filesUrl }, i) => (
       <div class="gpanel" data-gpanel={gen.id} role="tabpanel" hidden={i !== 0}>
         <p class="gen-models">
           <b>{gen.name}</b>: an ensemble of {gen.models.toLocaleString("en-US")} models, traded{" "}
@@ -184,6 +186,12 @@ const collectionLink = (cid: string) =>
                 </dd>
               </div>
             )}
+            <div>
+              <dt>Published files and ledger</dt>
+              <dd>
+                <a href={filesUrl} target="_blank" rel="noopener">GitHub repository (data branch)</a>
+              </dd>
+            </div>
             {tearsheet && (
               <div>
                 <dt>Independent performance</dt>

@@ -1,4 +1,4 @@
-// Per-book allocation ledger written by the trading host (src/data/ledger/<book>.json).
+// Per-generation allocation ledger written by the trading host (src/data/ledger/<book>-<gen>.json).
 
 export interface LedgerRecord {
   date: string;
@@ -9,7 +9,7 @@ export interface LedgerRecord {
   committed_at: string;
   tx_hash: string;
   chain_id: number;
-  // "/allocations/<book>/<stamped filename>" once past the embargo, else null.
+  // "/allocations/<book>-<gen>/<stamped filename>" once past the embargo, else null.
   file: string | null;
 }
 
