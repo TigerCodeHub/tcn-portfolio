@@ -74,7 +74,7 @@
    "committed_at": "2026-12-14T12:19:40Z",
    "tx_hash": "0xc073ef17c5be8ac3a7629b01c4e28b6f604cc9c049e9a26d47776a3941ee5bf1",
    "chain_id": 137,
-   "file": null
+   "file": "/allocations/summit-5/summit_20261214.csv"
   },
   {
    "date": "2026-12-11",
@@ -84,7 +84,7 @@
    "committed_at": "2026-12-11T12:20:34Z",
    "tx_hash": "0xaef1ca9d39e30b19cddabf61c4859bedf5d258fd9cd98127acd59e26b96206f6",
    "chain_id": 137,
-   "file": null
+   "file": "/allocations/summit-5/summit_20261211.csv"
   },
   {
    "date": "2026-12-10",
@@ -94,7 +94,7 @@
    "committed_at": "2026-12-10T12:20:39Z",
    "tx_hash": "0xd86ac4b0992309b1d30f65b6c1ea138dadd9b1fe74009ab05504f32cc6f1fe36",
    "chain_id": 137,
-   "file": null
+   "file": "/allocations/summit-5/summit_20261210.csv"
   },
   {
    "date": "2026-12-09",

@@ -1,0 +1,20 @@
+{
+ "book": "ridgeline",
+ "generation": "ridgeline-6",
+ "name": "Ridgeline-6",
+ "collections": {
+  "0x238d503b2258545cbe47103f9fb4512f56e83a8407131619a8c476ab702a9878": "Ridgeline-6"
+ },
+ "records": [
+  {
+   "date": "2026-12-28",
+   "collection_cid": "0x238d503b2258545cbe47103f9fb4512f56e83a8407131619a8c476ab702a9878",
+   "sha256": "414d5336443f633505f15ff3935c248f1e982515b1c1de85d729c34b36423eee",
+   "object_cid": "0x58f5a2e00342ae7bd405de7f1b2c8f5c7c77f0e7369c3ac29c13171a985e2ec2",
+   "committed_at": "2026-12-28T12:13:07Z",
+   "tx_hash": "0xfd7b6706a19cd2fdc7490a02ded28cf7cc6008f21df6cc94e1159f7276369274",
+   "chain_id": 137,
+   "file": null
+  }
+ ]
+}

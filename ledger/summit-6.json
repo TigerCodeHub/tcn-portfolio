@@ -1,0 +1,20 @@
+{
+ "book": "summit",
+ "generation": "summit-6",
+ "name": "Summit-6",
+ "collections": {
+  "0xfbfd44e41af89278f601cc825fe3821580a6edd99c42d131de0232fbd57a755b": "Summit-6"
+ },
+ "records": [
+  {
+   "date": "2026-12-28",
+   "collection_cid": "0xfbfd44e41af89278f601cc825fe3821580a6edd99c42d131de0232fbd57a755b",
+   "sha256": "e3e0adcd83f0bcffc1d3e2dee8c6432b171aa2ddfd272404dd0d66963a628aac",
+   "object_cid": "0xf76f96bb3111b7953c4a8a2707081b49f7fb37b62bedfd32c7265b1d8071509d",
+   "committed_at": "2026-12-28T12:13:04Z",
+   "tx_hash": "0x6fa2ad956cf424ba9a03ce6bdcec75459814368be195f7870be7440eae9e81f2",
+   "chain_id": 137,
+   "file": null
+  }
+ ]
+}
